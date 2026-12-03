@@ -1,0 +1,71 @@
+name: Deploy web app to GitHub Pages
+
+# サイトの構成:
+#   /            … 3次元Webアプリケーション（webapp/react を Vite でビルド）
+#   /data.html   … データダウンロードページ（webapp/assemble.py が data/ から生成）
+#   /data/       … CSV ファイル
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - "webapp/**"
+      - "data/**"
+      - ".github/workflows/deploy-pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Build 3D web app
+        working-directory: webapp/react
+        run: |
+          npm ci
+          npm run build
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Generate データダウンロードページと CSV
+        run: |
+          python webapp/assemble.py
+
+      - name: Compose the site
+        run: |
+          mkdir -p _site
+          cp -r webapp/react/dist/. _site/
+          cp webapp/data.html _site/data.html
+          cp -r webapp/_dl _site/data
+          du -sh _site
+          ls _site
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,50 @@
+# データセットのライセンスと出典
+
+このフォルダの CSV は、公開されているデータを前処理した派生物です。
+リポジトリのコードは Apache-2.0 ですが、データには元データのライセンスが適用されます。
+取得元と前処理の手順は [SOURCES.md](SOURCES.md) にまとめています。
+
+## 配布する11ファイル
+
+| ファイル | ライセンス | 出典・帰属 |
+|---|---|---|
+| `craters_subset.csv` | パブリックドメイン（NASA PDS ＝ CC0 相当／USGS ＝ 米政府著作物） | Robbins, S. J. (2019), *A New Global Database of Lunar Impact Craters >1–2 km: 1. Crater Locations and Sizes…*, JGR Planets 124, 871–892. NASA PDS Cartography and Imaging Sciences Node Annex / USGS Astrogeology 経由で配布 |
+| `craters_3d.csv` | **CC BY 4.0**（https://creativecommons.org/licenses/by/4.0/ ） | Wang, Y., Wu, B., Xue, H., Li, X., & Ma, J. (2021), *An improved global catalog of lunar impact craters (≥1 km) with 3D morphometric information and updates on global crater analysis*, JGR Planets 126, e2020JE006728. データ：Zenodo https://doi.org/10.5281/zenodo.4983248 |
+| `deepcraters.csv` | **CC BY 4.0**（https://creativecommons.org/licenses/by/4.0/ ） | Yang, C., Zhao, H., Bruzzone, L., Benediktsson, J. A., Liang, Y., Liu, B., Zeng, X., Guan, R., Li, C., & Ouyang, Z. (2020), *Lunar impact crater identification and age estimation with Chang'E data by deep and transfer learning*, Nature Communications 11, 6358. データ：figshare https://doi.org/10.6084/m9.figshare.12768539 （ファイル `Aged_Lunar_Crater_Database_DeepCraters_2020(1).csv`） |
+| `diviner_global.csv.gz` | パブリックドメイン（NASA ミッションデータ ＝ 既定 CC0） | LRO Diviner チーム（UCLA）の level-4 ラスタ製品 `diviner_tbol_snapshot_{000..345}E.xyz`。科学的背景：Williams, J.-P., Paige, D. A., Greenhagen, B. T., & Sefton-Nash, E. (2017), *The global surface temperatures of the Moon…*, Icarus 283, 300–325 |
+| `diviner_nighttime.csv.gz` | パブリックドメイン（NASA ミッションデータ ＝ 既定 CC0） | LRO Diviner チーム（UCLA）の level-4 製品 `diviner_tbol_min.xyz` ／ `diviner_tbol_min_anom.xyz`。科学的背景：Williams ほか (2017) ／ 原理は Bandfield et al. (2011), *Lunar surface rock abundance and regolith fines temperatures…*, JGR 116 |
+| `isochron_reference.csv` | 計算値（式の出典を明記） | Neukum, G., Ivanov, B. A., & Hartmann, W. K. (2001), *Cratering records in the inner solar system…*, Space Science Reviews 96, 55–86。生産関数＋編年関数から教材側で計算（`tools/build_isochron.py`）。ダウンロードは無い |
+| `lola_polar_illumination.csv` | パブリックドメイン（NASA ミッションデータ ＝ 既定 CC0） | LRO LOLA チーム（NASA GSFC / MIT）。日照率：Mazarico, E. ほか (2011), *Illumination conditions of the lunar polar regions using LOLA topography*, Icarus 211, 1066–1081（`imbrium.mit.edu`）。傾斜 `slope_deg`：LOLA GDR bidirectional slope（LDSM, 240 m 基線, PDS Geosciences Node） |
+| `moon_geology_grid.csv` | パブリックドメイン（USGS 刊行物） | Fortezzo, C. M., Spudis, P. D., & Harrel, S. L. (2020), Release of the Digital Unified Global Geologic Map of the Moon at 1:5,000,000-Scale, 51st LPSC, Abstract #2760 |
+| `maria_boundaries.csv` | パブリックドメイン（米政府著作物＋IAU 公式命名） | USGS / IAU Gazetteer of Planetary Nomenclature（planetarynames.wr.usgs.gov） |
+| `site_environment.csv` | パブリックドメイン（USGS / NASA 由来）＋幾何計算 | `moon_geology_grid.csv`、Diviner の温度、LOLA GDR 全球標高を1度格子で結合 |
+| `candidate_regions.csv` | 手作業で作成した範囲 | USGS / IAU 地名辞典の座標などを参照 |
+
+## 加えた改変
+
+- **`craters_3d.csv`**：元データ（LU1319373、約132万件）から **直径10 km 以上に絞り込み**、列名を
+  変更（`Longitude→lon` 等）、`depth/diameter` 比の列を追加、CSV 化。値そのものは未加工。
+- **`deepcraters.csv`**：元データの Aged サブセット（`Age` 列つき 18,996 件）を抽出。列は元のまま、CSV 形式も同じ。
+- **`craters_subset.csv`**：Robbins DB から緯度経度・直径・形状（離心率・扁平率等）の列を抽出。
+- **`diviner_global.csv.gz`**：24 枚の瞬間温度マップを現地時間で位相整列し、地点ごとに
+  現地時間 0〜23 時の温度カーブ（`t_lt00`〜`t_lt23`）に再構成。0.5°グリッド 259,200 点、gzip 圧縮。
+  ※極付近（|緯度| > 70°）は整列手法が退化するため信頼性が落ちる。
+- **`diviner_nighttime.csv.gz`**：`diviner_tbol_min.xyz`・`diviner_tbol_min_anom.xyz` を
+  `lon, lat` で結合。列名を `temp_min_K`・`temp_min_anomaly_K` に。259,200 点、gzip 圧縮。
+- **`lola_polar_illumination.csv`**：日照率＝PDS3 IMG（60 m/pixel）を約1 km ブロック平均し極ステレオ座標を
+  緯度経度に逆変換。傾斜 `slope_deg`＝LOLA GDR LDSM（`DN×0.0015+45`、DN=0 は欠測）を同じ点に順投影で
+  読み、5×5 画素平均。|緯度|>89.3° は欠測。日照率・傾斜とも**絶対値は文献と単純比較しない**。
+- **`moon_geology_grid.csv`**：USGS 統合地質図のポリゴンを 1°グリッド（64,800 点）に空間結合し、
+  相対年代（`relative_age`）、その数値版（`age_index` 1〜5）、海／陸（`区分`）を付与。
+- **`isochron_reference.csv`**：Neukum の生産関数＋編年関数から年代ごとのクレーター密度を計算した表（17 行）。
+- **`site_environment.csv`**：`moon_geology_grid.csv`（USGS）と `diviner_global`／`diviner_nighttime`（NASA/UCLA）を
+  1°グリッドで結合し、正午の太陽高度・地球の仰角を幾何計算で足した派生物（64,800 行）。新規観測なし。
+  `slope_deg`・`elev_m` 列は LOLA GDR 全球標高 `ldem_16.img`（PDS Geosciences Node、NASA/LRO、
+  パブリックドメイン）由来の派生物。`slope_deg` は傾斜を計算（基線 ≈ 1.9 km、|lat|≥85° は NaN、相対指標）、
+  `elev_m` は同じ標高データを1°セル平均しただけ（基準球 R=1737.4km からの高さ[m]、極域も欠測なし）。
+- **`candidate_regions.csv`**：地域名と緯度経度の矩形の範囲。
+
+## クレジットのお願い
+
+CC BY 4.0 のデータ（`craters_3d.csv`・`deepcraters.csv`）を使う成果物では、著者、出典、ライセンス、
+前処理した旨を明記してください。パブリックドメインのデータも出典の明記を推奨します。

@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.DS_Store
+webapp/_dl/
+webapp/data.html
+webapp/react/node_modules/
+webapp/react/dist/
+webapp/react/scripts/_cache/
+tools/_cache/

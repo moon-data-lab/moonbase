@@ -1,0 +1,79 @@
+[
+ {
+  "key": "temp_amp_K",
+  "label": "1日の温度差",
+  "unit": "K",
+  "desc": "1日のうち、いちばん暑い時刻といちばん寒い時刻の温度の差（最高−最低）。",
+  "min": 16.6,
+  "max": 302.8,
+  "texture": "textures/overlay_temp_amp_K.png",
+  "gradientCss": "linear-gradient(to right, #3a4cc0, #6788ed, #99bafe, #c8d7ef, #edd0c1, #f6a789, #e16852, #b30326)",
+  "source": "data/site_environment.csv"
+ },
+ {
+  "key": "night_min_K",
+  "label": "夜の最低温度",
+  "unit": "K",
+  "desc": "夜のあいだにいちばん下がったときの温度。",
+  "min": 26.6,
+  "max": 114.0,
+  "texture": "textures/overlay_night_min_K.png",
+  "gradientCss": "linear-gradient(to right, #3a4cc0, #6788ed, #99bafe, #c8d7ef, #edd0c1, #f6a789, #e16852, #b30326)",
+  "source": "data/site_environment.csv"
+ },
+ {
+  "key": "noon_sun_elev_deg",
+  "label": "正午の太陽高度",
+  "unit": "°",
+  "desc": "正午に太陽が地平線から何度の高さにあるか（=90-|緯度|の近似）。0〜90°。",
+  "min": 0,
+  "max": 90,
+  "texture": "textures/overlay_noon_sun_elev_deg.png",
+  "gradientCss": "linear-gradient(to right, #440154, #46317e, #365b8c, #277e8e, #1fa187, #49c16d, #9fd938, #fde724)",
+  "source": "data/site_environment.csv"
+ },
+ {
+  "key": "earth_elev_deg",
+  "label": "地球の仰角",
+  "unit": "°",
+  "desc": "月から見た地球の、地平線からの高さ（角度）。正＝地球が地平線の上にある（表側）、負＝地平線の下にある（裏側）。",
+  "min": -90,
+  "max": 90,
+  "texture": "textures/overlay_earth_elev_deg.png",
+  "gradientCss": "linear-gradient(to right, #053061, #2f78b5, #87beda, #dbe9f1, #fbe2d4, #ef9b7a, #c03538, #67001f)",
+  "source": "data/site_environment.csv"
+ },
+ {
+  "key": "slope_deg",
+  "label": "全球の傾斜",
+  "unit": "°",
+  "desc": "地面の傾き。0°が水平で、大きいほど急。データのない極付近は透明（欠測）。",
+  "min": 0,
+  "max": 20,
+  "texture": "textures/overlay_slope_deg.png",
+  "gradientCss": "linear-gradient(to right, #ffffcc, #feea9a, #fecd69, #fda245, #fc6831, #ea2920, #c10324, #800026)",
+  "source": "data/site_environment.csv"
+ },
+ {
+  "key": "age_index",
+  "label": "地質年代",
+  "unit": "",
+  "desc": "USGS統合地質図の相対年代。1=最古、5=最新。",
+  "min": 1,
+  "max": 5,
+  "texture": "textures/overlay_age_index.png",
+  "gradientCss": "linear-gradient(to right, #00224d, #213b6e, #4c546c, #6c6d72, #8d8978, #b1a570, #d8c45b, #fde737)",
+  "source": "USGS Unified Geologic Map of the Moon（0.25°グリッド。data/moon_geology_grid.csv と同じ元データをtools/build_geology_grid.py --step 0.25で再処理した中間生成物）"
+ },
+ {
+  "key": "elev_m",
+  "label": "標高",
+  "unit": "m",
+  "desc": "基準球（半径1737.4km）からの高さ。低いほど青、高いほど白（地球の地形図と同じ配色）。",
+  "min": -8175.9,
+  "max": 9101.6,
+  "texture": "textures/overlay_elev_m.png",
+  "gradientCss": "linear-gradient(to right, #333399, #0393f9, #25d36d, #b5f08a, #dacf85, #92735e, #b7a29e, #ffffff)",
+  "source": "data/site_environment.csv"
+ }
+]
