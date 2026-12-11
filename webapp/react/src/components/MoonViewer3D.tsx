@@ -1549,9 +1549,11 @@ export const MoonViewer3D: React.FC<MoonViewer3DProps> = ({
                 className="w-28 sm:w-36 h-1.5 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-amber-400"
               />
             </div>
+            {/* 自動回転（▶）をオンにしているときだけ出す */}
+            {settings.autoRotate && (
             <div className="flex flex-col gap-1">
               <div className="flex justify-between items-center text-[10px] text-slate-400">
-                <span>自転の速さ（自動回転中）</span>
+                <span>自転の速さ</span>
                 <span className="font-mono text-amber-300">
                   ×{formatSpeedMultiple(settings.rotationSpeed)}{settings.rotationSpeed <= 1 ? '（実際の速さ）' : ''}
                 </span>
@@ -1569,6 +1571,7 @@ export const MoonViewer3D: React.FC<MoonViewer3DProps> = ({
                 {settings.rotationSpeed > 1 ? '（実際は約29.5日）' : ''}
               </div>
             </div>
+            )}
           </div>
         </div>
       </div>
