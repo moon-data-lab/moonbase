@@ -20,8 +20,9 @@ export default function App() {
 
   const [settings, setSettings] = useState<MoonViewerSettings>({
     autoRotate: false,
-    // 観察しやすい速さ（×1.0＝1周約60秒。以前は×0.35＝約170秒）
-    rotationSpeed: 1.0,
+    // 実際の自転の速さの何倍か（×1＝実際の速さ。対数スライダーで ×1〜×100,000）。
+    // 既定は ×10,000（昼夜が1周するのに約4分。月の1日は実際は約29.5日）
+    rotationSpeed: 10000,
     wireframe: false,
     lightIntensity: 2.2,
     moonRotationDeg: 0,

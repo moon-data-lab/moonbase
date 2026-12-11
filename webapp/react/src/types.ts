@@ -10,6 +10,7 @@ export interface LunarFeature {
 
 export interface MoonViewerSettings {
   autoRotate: boolean;
+  /** 自転の速さ＝実際の速さの何倍か（×1が実際の速さ。スライダーは対数）。 */
   rotationSpeed: number;
   wireframe: boolean;
   lightIntensity: number;

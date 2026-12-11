@@ -118,7 +118,7 @@ function formatEnvValue(key: string, unit: string, v: number | null): string {
   if (v === null || !Number.isFinite(v)) return '―（欠測）';
   const disp = toCelsiusDisplay(key, unit, v);
   if (key === 'earth_elev_deg') return `${v > 0 ? '+' : ''}${v.toFixed(1)}${disp.unit}`; // 正＝表側・負＝裏側
-  if (key === 'age_index') return v.toFixed(2);
+  if (key === 'age_index') return Number.isInteger(v) ? v.toFixed(0) : v.toFixed(1); // 1〜5の段階。2.5・3.5は2段階にまたがる地質
   if (key === 'elev_m') return `${v.toFixed(0)}${disp.unit}`;
   return `${disp.value.toFixed(1)}${disp.unit}`;
 }
@@ -184,8 +184,28 @@ const SUN_ANGULAR_R = Math.atan(R_SUN_KM / D_EARTH_SUN_KM);
 const EARTH_MESH_R = SKY_R * Math.tan(EARTH_ANGULAR_R);
 const SUN_MESH_R = SKY_R * Math.tan(SUN_ANGULAR_R);
 const Y_AXIS = new THREE.Vector3(0, 1, 0);
-// 月面の自転速度（見て楽しいよう誇張した速さ。実際の公転・自転周期＝約27.3日を再現する意図ではない）
-const SPIN_DEG_PER_SEC_AT_1X = 6;
+// 月面の自転速度。基準（×1）は実際の速さにする（速すぎると実際の月の動きについて誤解を生むという指摘への対応）。
+// このアプリは太陽を固定して月を回すので、基準は「太陽に対する自転」＝昼夜が1周する周期（朔望月・約29.53日）。
+// （恒星に対する自転周期の約27.32日ではなく、昼夜の移り変わりに対応する29.53日を使う）
+const SYNODIC_DAY_S = 29.530589 * 86400;
+const SPIN_DEG_PER_SEC_AT_1X = 360 / SYNODIC_DAY_S; // ≒ 0.000141 度/秒
+/** 自転の速さスライダーの範囲（実際の速さの何倍か。対数スライダーで 10^0〜10^5 倍）。 */
+const SPEED_LOG_MIN = 0;
+const SPEED_LOG_MAX = 5;
+
+/** 倍率の表示用（2桁に丸め、3桁区切り）。 */
+function formatSpeedMultiple(m: number): string {
+  return Number(m.toPrecision(2)).toLocaleString('ja-JP');
+}
+
+/** この倍率のとき、昼夜が1周（＝月の1日、実際は約29.5日）するのにかかる画面上の時間。 */
+function formatDayCycle(m: number): string {
+  const s = SYNODIC_DAY_S / m;
+  if (s >= 86400) return `${(s / 86400).toFixed(1)}日`;
+  if (s >= 3600) return `${(s / 3600).toFixed(1)}時間`;
+  if (s >= 90) return `${Math.round(s / 60)}分`;
+  return `${Math.round(s)}秒`;
+}
 
 /** 太陽の周りにふわっと光る輪（グロー）のテクスチャを作る。実際の球体の大きさ（=見た目の視半径）は
  *  変えず、写真で太陽が眩しく滲んで写るのと同じ効果を加算合成で足すことで見つけやすくする
@@ -698,8 +718,8 @@ export const MoonViewer3D: React.FC<MoonViewer3DProps> = ({
       // 選択地点へのトゥイーン中は、寄せた視点がずれないよう自転も止める。
       const focus0 = focusRef.current;
       if (settingsRef.current.autoRotate && !focus0) {
-        // rotationSpeed はスライダーで 0.1〜3 の範囲に直接調整できるので、ここでの下駄（旧 0.3）は外す。
-        const spinRad = THREE.MathUtils.degToRad(SPIN_DEG_PER_SEC_AT_1X * Math.max(0.05, settingsRef.current.rotationSpeed)) * dt;
+        // rotationSpeed は「実際の速さの何倍か」（×1＝実際の速さ、対数スライダーで ×1〜×100,000）。
+        const spinRad = THREE.MathUtils.degToRad(SPIN_DEG_PER_SEC_AT_1X * Math.max(1, settingsRef.current.rotationSpeed)) * dt;
         moonSpinGroup.rotation.y += spinRad;
 
         // スライダー表示（自転角）を追従させる。毎フレームだと重いので間引く
@@ -1375,7 +1395,7 @@ export const MoonViewer3D: React.FC<MoonViewer3DProps> = ({
                     return (
                       <tr key={row.key} data-layer-key={row.key} className={active ? 'text-rose-300' : 'text-slate-300'}>
                         <th className="py-0.5 pr-2 text-left font-normal text-slate-400">
-                          {layer?.label ?? row.key}{row.key === 'age_index' ? '（1古〜5新）' : ''}
+                          {layer?.label ?? row.key}{row.key === 'age_index' ? '（5段階・5が最新）' : ''}
                         </th>
                         <td className="py-0.5 text-right font-mono">
                           {formatEnvValue(row.key, layer?.unit ?? '', typeof v === 'number' ? v : null)}
@@ -1532,15 +1552,22 @@ export const MoonViewer3D: React.FC<MoonViewer3DProps> = ({
             <div className="flex flex-col gap-1">
               <div className="flex justify-between items-center text-[10px] text-slate-400">
                 <span>自転の速さ（自動回転中）</span>
-                <span className="font-mono text-amber-300">×{settings.rotationSpeed.toFixed(1)}</span>
+                <span className="font-mono text-amber-300">
+                  ×{formatSpeedMultiple(settings.rotationSpeed)}{settings.rotationSpeed <= 1 ? '（実際の速さ）' : ''}
+                </span>
               </div>
+              {/* 対数スライダー：位置 p のとき 実際の速さの 10^p 倍（×1〜×100,000） */}
               <input
                 id="slider-rotation-speed"
-                type="range" min="0.1" max="3" step="0.1"
-                value={settings.rotationSpeed}
-                onChange={(e) => onUpdateSettings({ rotationSpeed: Number(e.target.value) })}
+                type="range" min={SPEED_LOG_MIN} max={SPEED_LOG_MAX} step="0.05"
+                value={Math.log10(Math.max(1, settings.rotationSpeed))}
+                onChange={(e) => onUpdateSettings({ rotationSpeed: Math.pow(10, Number(e.target.value)) })}
                 className="w-28 sm:w-36 h-1.5 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-amber-400"
               />
+              <div className="text-[10px] text-slate-500">
+                昼夜が1周する時間：約{formatDayCycle(settings.rotationSpeed)}
+                {settings.rotationSpeed > 1 ? '（実際は約29.5日）' : ''}
+              </div>
             </div>
           </div>
         </div>
